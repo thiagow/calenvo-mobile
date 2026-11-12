@@ -40,13 +40,7 @@ Permitir que o negócio configure um endpoint próprio (webhook de saída) que r
 
 ## 3. Ordenação da tela de Clientes
 
-**Status:** 💡 Ideia — baixa complexidade
-
-Hoje a listagem em `app/dashboard/clients/page.tsx` não tem controle de ordenação explícito. Adicionar:
-- Ordenação padrão por nome (A-Z).
-- Seletor de ordenação: nome (A-Z / Z-A), mais recentes / mais antigos (`createdAt`), talvez "mais agendamentos" já que `appointmentsCount` já é calculado.
-
-Candidato natural a ser o primeiro item implementado — escopo pequeno e bem definido, sem dependências externas.
+**Status:** ✅ Concluído — ver seção "Concluído" no fim do documento.
 
 ---
 
@@ -136,3 +130,9 @@ Permitir que o dono da conta consulte e insira agendamentos por comando de voz, 
 **Concluído em:** 2026-07-30 — commit `0443282` ("feat: allow clients to self-cancel appointments (public booking + chat widget)")
 
 Business owner pode habilitar auto-cancelamento com prazo mínimo de antecedência configurável (`BusinessConfig.allowClientCancellation` / `cancellationHours`). Disponível tanto na página pública de booking (fluxo "Já sou cliente": telefone → agendamentos em aberto → cancelar) quanto no chat via IA (`list_my_appointments`/`cancel_appointment` em `lib/ai/chat-agent.ts`), compartilhando a mesma regra de elegibilidade em `lib/appointment-service.ts` para os dois canais não poderem contornar a regra do negócio. Profissional pode ser notificado por WhatsApp quando o cliente cancela sozinho.
+
+### 3. Ordenação da tela de Clientes
+
+**Concluído em:** 2026-11-12
+
+Seletor ao lado da busca (nome A-Z/Z-A, mais recentes/antigos, mais agendamentos). Padrão A-Z, comparação sem acento/caixa e com números naturais (`lib/client-sort.ts`, testado). A escolha fica salva por navegador.

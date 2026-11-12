@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { useSession } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
 import { Card, CardContent } from '@/components/ui/card'
@@ -13,12 +13,15 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sh
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel } from '@/components/ui/alert-dialog'
-import { Search, Plus, Phone, History, Package, Edit, Users, MoreVertical, Trash2 } from 'lucide-react'
+import { Search, Plus, Phone, History, Package, Edit, Users, MoreVertical, Trash2, ArrowUpDown } from 'lucide-react'
 import { toast } from 'sonner'
 import { formatDate, formatPhone, applyPhoneMask } from '@/lib/utils'
 import { useSegmentConfig } from '@/contexts/segment-context'
 import { BRAZILIAN_STATES } from '@/lib/brazilian-states'
 import { ClientsTabs } from '@/components/clients/clients-tabs'
+import { CLIENT_SORT_OPTIONS, DEFAULT_CLIENT_SORT, isClientSortKey, sortClients, type ClientSortKey } from '@/lib/client-sort'
+
+const SORT_STORAGE_KEY = 'calenvo:clients:sort'
 
 interface Client {
   id: string
@@ -50,6 +53,7 @@ export default function ClientsPage() {
   const [saving, setSaving] = useState(false)
   const [loyaltyActive, setLoyaltyActive] = useState(false)
   const [searchTerm, setSearchTerm] = useState('')
+  const [sortKey, setSortKey] = useState<ClientSortKey>(DEFAULT_CLIENT_SORT)
   const [sheetOpen, setSheetOpen] = useState(false)
   const [isEditMode, setIsEditMode] = useState(false)
   const [selectedClient, setSelectedClient] = useState<Client | null>(null)
@@ -76,6 +80,19 @@ export default function ClientsPage() {
   }
 
   useEffect(() => { fetchClients() }, [])
+
+  // Preferência de ordenação lembrada por navegador; storage pode estar bloqueado.
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(SORT_STORAGE_KEY)
+      if (isClientSortKey(saved)) setSortKey(saved)
+    } catch { /* sem storage: fica no padrão */ }
+  }, [])
+
+  const changeSort = (key: ClientSortKey) => {
+    setSortKey(key)
+    try { localStorage.setItem(SORT_STORAGE_KEY, key) } catch { /* ignora */ }
+  }
 
   const openNew = () => { setFormData(emptyForm); setIsEditMode(false); setSelectedClient(null); setSheetOpen(true) }
   const openEdit = (p: Client) => {
@@ -128,25 +145,42 @@ export default function ClientsPage() {
 
   const set = (field: string, value: string) => setFormData(f => ({ ...f, [field]: value }))
 
-  const filtered = clients.filter(p =>
-    p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    (p.email && p.email.toLowerCase().includes(searchTerm.toLowerCase())) ||
-    p.phone.includes(searchTerm)
-  )
+  const filtered = useMemo(() => {
+    const term = searchTerm.toLowerCase()
+    return sortClients(
+      clients.filter(p =>
+        p.name.toLowerCase().includes(term) ||
+        (p.email && p.email.toLowerCase().includes(term)) ||
+        p.phone.includes(searchTerm)
+      ),
+      sortKey
+    )
+  }, [clients, searchTerm, sortKey])
 
   return (
     <div className="space-y-4">
       <ClientsTabs />
 
-      {/* Busca */}
-      <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-        <Input
-          placeholder={`Buscar ${t.clients.toLowerCase()}...`}
-          value={searchTerm}
-          onChange={e => setSearchTerm(e.target.value)}
-          className="pl-9"
-        />
+      {/* Busca + ordenação */}
+      <div className="flex gap-2">
+        <div className="relative min-w-0 flex-1">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
+            placeholder={`Buscar ${t.clients.toLowerCase()}...`}
+            value={searchTerm}
+            onChange={e => setSearchTerm(e.target.value)}
+            className="pl-9"
+          />
+        </div>
+        <Select value={sortKey} onValueChange={v => { if (isClientSortKey(v)) changeSort(v) }}>
+          <SelectTrigger className="w-11 flex-shrink-0 justify-center px-0 sm:w-[11.5rem] sm:justify-between sm:px-3 [&>svg:last-child]:hidden sm:[&>svg:last-child]:block" aria-label="Ordenar por">
+            <ArrowUpDown className="h-4 w-4 sm:hidden" aria-hidden="true" />
+            <span className="hidden sm:inline"><SelectValue /></span>
+          </SelectTrigger>
+          <SelectContent align="end">
+            {CLIENT_SORT_OPTIONS.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
+          </SelectContent>
+        </Select>
       </div>
 
       {/* Stats rápidas */}
