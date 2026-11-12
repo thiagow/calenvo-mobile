@@ -133,18 +133,27 @@ function statusWhere(filter: EntryFilter, todayStart: Date) {
   }
 }
 
+/** Intervalo de vencimento (ex.: um mês). AND evita colidir com o `dueDate` do filtro "vencidas". */
+export type DuePeriod = { start: Date; end: Date } | null | undefined
+
+function dueInPeriod(period: DuePeriod) {
+  return period ? { AND: [{ dueDate: { gte: period.start, lte: period.end } }] } : {}
+}
+
 export async function listReceivables(
   tx: Tx,
   tenantId: string,
   filter: EntryFilter,
   todayStart: Date,
   search?: string | null,
-  clientId?: string | null
+  clientId?: string | null,
+  period?: DuePeriod
 ) {
   const rows = await tx.receivable.findMany({
     where: {
       userId: tenantId,
       ...statusWhere(filter, todayStart),
+      ...dueInPeriod(period),
       ...(clientId && { clientId }),
       ...(search && {
         OR: [
@@ -203,9 +212,9 @@ export async function receivableDetail(tx: Tx, tenantId: string, receivableId: s
   }
 }
 
-export async function listPayables(tx: Tx, tenantId: string, filter: EntryFilter, todayStart: Date) {
+export async function listPayables(tx: Tx, tenantId: string, filter: EntryFilter, todayStart: Date, period?: DuePeriod) {
   const rows = await tx.payable.findMany({
-    where: { userId: tenantId, ...statusWhere(filter, todayStart) },
+    where: { userId: tenantId, ...statusWhere(filter, todayStart), ...dueInPeriod(period) },
     orderBy: filter === 'paid' ? { updatedAt: 'desc' } : { dueDate: 'asc' },
     take: 200,
     include: {

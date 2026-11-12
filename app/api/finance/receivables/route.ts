@@ -5,18 +5,30 @@ import { manualReceivableSchema } from '@/lib/finance/schemas'
 import { listReceivables, type EntryFilter } from '@/lib/finance/queries'
 import { assertCategory, loadTimezone } from '@/lib/finance/context'
 import { badRequest } from '@/lib/finance/errors'
+import { monthWindow, parseMonth } from '@/lib/finance/month'
 import { tenantCalendarDayWindow, todayInZone } from '@/lib/timezone'
 
 const FILTERS: EntryFilter[] = ['open', 'overdue', 'paid', 'all']
 
-/** GET /api/finance/receivables?status=open|overdue|paid|all&q=&clientId= */
+/** GET /api/finance/receivables?status=open|overdue|paid|all&q=&clientId=&month=YYYY-MM (mês de vencimento) */
 export const GET = financeRoute({ requireCashOperator: true }, 'receivables_list', async ({ scope }, request) => {
   const params = request.nextUrl.searchParams
   const filter = (FILTERS as string[]).includes(params.get('status') ?? '') ? (params.get('status') as EntryFilter) : 'open'
+  const rawMonth = params.get('month')
+  const month = parseMonth(rawMonth)
+  if (rawMonth && !month) throw badRequest('Mês inválido')
   const receivables = await inTransaction(async (tx) => {
     const tz = await loadTimezone(tx, scope.tenantId)
     const { start } = tenantCalendarDayWindow(tz, todayInZone(tz))
-    return listReceivables(tx, scope.tenantId, filter, start, params.get('q')?.trim().slice(0, 80) || null, params.get('clientId')?.slice(0, 64) || null)
+    return listReceivables(
+      tx,
+      scope.tenantId,
+      filter,
+      start,
+      params.get('q')?.trim().slice(0, 80) || null,
+      params.get('clientId')?.slice(0, 64) || null,
+      month ? monthWindow(tz, month) : null
+    )
   })
   return json({ receivables })
 })

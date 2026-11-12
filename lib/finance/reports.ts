@@ -1,6 +1,7 @@
 import { addCalendarDays, tenantCalendarDayWindow, todayInZone } from '@/lib/timezone'
 import { cashSessionReport } from './cash'
 import { findOpenCashSession, loadTimezone, type Tx } from './context'
+import { expectedAppointmentsForDay, loadForecast } from './forecast'
 import { splitRevenueByKind } from './revenue'
 
 /* ------------------------------- Visão geral ------------------------------- */
@@ -208,8 +209,16 @@ export async function incomeStatement(tx: Tx, tenantId: string, from: Date, to: 
 
 /* ---------------------------- Fluxo de caixa projetado ---------------------------- */
 
-/** Saldo previsto por dia: a receber × a pagar em aberto, por vencimento, nos próximos N dias. */
-export async function projectedCashFlow(tx: Tx, tenantId: string, days: number) {
+/**
+ * Saldo previsto por dia: a receber × a pagar em aberto, por vencimento, nos próximos N dias.
+ *
+ * Com `includeAppointments`, soma também a projeção dos agendamentos que ainda
+ * não viraram comanda (`projectedInCents`, esperado com taxa de comparecimento).
+ * É uma estimativa, não uma conta a receber: por isso vem separada de `inCents`
+ * e só entra no saldo quando pedida. Agendamento com comanda já está em
+ * `inCents` (pelo recebível) e nunca é contado duas vezes.
+ */
+export async function projectedCashFlow(tx: Tx, tenantId: string, days: number, options: { includeAppointments?: boolean } = {}) {
   const timezone = await loadTimezone(tx, tenantId)
   const today = todayInZone(timezone)
   const { start } = tenantCalendarDayWindow(timezone, today)
@@ -240,10 +249,29 @@ export async function projectedCashFlow(tx: Tx, tenantId: string, days: number) 
     buckets.get(dayKey(p.dueDate))!.outCents += open
   }
 
+  const forecast = options.includeAppointments ? await loadForecast(tx, tenantId, days) : null
+  const projectedByDay = new Map(forecast?.days.map((d) => [d.date, expectedAppointmentsForDay(d, forecast.showRate)]) ?? [])
+
   let running = 0
   const series = [...buckets.values()].map((b) => {
-    running += b.inCents - b.outCents
-    return { ...b, balanceCents: running }
+    const projectedInCents = projectedByDay.get(b.date) ?? 0
+    running += b.inCents + projectedInCents - b.outCents
+    return { ...b, projectedInCents, balanceCents: running }
   })
-  return { days: series, overdueInCents: overdueIn, overdueOutCents: overdueOut }
+
+  return {
+    days: series,
+    overdueInCents: overdueIn,
+    overdueOutCents: overdueOut,
+    projection: forecast
+      ? {
+          expectedCents: series.reduce((sum, d) => sum + d.projectedInCents, 0),
+          scheduledCents: forecast.totals.scheduledCents,
+          appointmentCount: forecast.appointmentCount,
+          noPriceCount: forecast.noPriceCount,
+          packageSessions: forecast.packageSessions,
+          showRate: forecast.showRate
+        }
+      : null
+  }
 }

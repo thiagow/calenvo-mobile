@@ -21,6 +21,7 @@ import { formatMoney, type CurrencyCode } from '@/lib/finance/money'
 import { cn } from '@/lib/utils'
 import { FinanceShell } from '../_components/finance-shell'
 import { EntryList, FilterPills, type EntryFilter } from '../_components/entry-list'
+import { MonthFilter, currentMonth } from '../_components/month-filter'
 
 interface PayableRow {
   id: string
@@ -66,13 +67,18 @@ function PayablesContent({
   onCreatingChange: (v: boolean) => void
 }) {
   const [filter, setFilter] = useState<EntryFilter>('open')
+  const [month, setMonth] = useState<string | null>(() => currentMonth())
   const [rows, setRows] = useState<PayableRow[]>([])
   const [loading, setLoading] = useState(true)
   const [selected, setSelected] = useState<PayableRow | null>(null)
+  // "Vencidas" já é o recorte de tudo que passou do prazo: o mês não se aplica.
+  const monthApplies = filter !== 'overdue'
 
   const load = useCallback(async () => {
     try {
-      const { payables } = await financeFetch<{ payables: PayableRow[] }>(`/api/finance/payables?status=${filter}`)
+      const params = new URLSearchParams({ status: filter })
+      if (monthApplies && month) params.set('month', month)
+      const { payables } = await financeFetch<{ payables: PayableRow[] }>(`/api/finance/payables?${params}`)
       setRows(payables)
       setSelected((current) => (current ? payables.find((p) => p.id === current.id) ?? null : null))
     } catch (err) {
@@ -80,7 +86,7 @@ function PayablesContent({
     } finally {
       setLoading(false)
     }
-  }, [filter])
+  }, [filter, month, monthApplies])
 
   useEffect(() => {
     setLoading(true)
@@ -92,6 +98,7 @@ function PayablesContent({
   return (
     <div className="space-y-3">
       <FilterPills value={filter} onChange={setFilter} />
+      {monthApplies && <MonthFilter value={month} onChange={setMonth} />}
       <EntryList
         rows={rows.map((p) => ({
           id: p.id,
@@ -104,7 +111,7 @@ function PayablesContent({
         }))}
         currency={currency}
         loading={loading}
-        empty={filter === 'open' ? 'Nenhuma conta a pagar em aberto.' : 'Nenhuma conta aqui.'}
+        empty={filter === 'open' ? (monthApplies && month ? 'Nenhuma conta a pagar em aberto neste mês.' : 'Nenhuma conta a pagar em aberto.') : 'Nenhuma conta aqui.'}
         onSelect={(id) => setSelected(rows.find((r) => r.id === id) ?? null)}
       />
       <PayableDialog payable={selected} currency={currency} onClose={() => setSelected(null)} onChanged={load} />

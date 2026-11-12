@@ -8,6 +8,8 @@ export interface FlowDay {
   date: string
   inCents: number
   outCents: number
+  /** Projeção dos agendamentos (estimativa, não é conta a receber). Ausente/0 = não incluída. */
+  projectedInCents?: number
   balanceCents: number
 }
 
@@ -112,7 +114,14 @@ export function CashFlowChart({ days, currency }: { days: FlowDay[]; currency: C
       </svg>
       <p className="sr-only" aria-live="polite">
         {active
-          ? shortDay.format(new Date(active.date + 'T12:00:00Z')) + ': entra ' + formatMoney(active.inCents, currency) + ', sai ' + formatMoney(active.outCents, currency) + ', saldo ' + formatMoney(active.balanceCents, currency)
+          ? shortDay.format(new Date(active.date + 'T12:00:00Z')) +
+            ': entra ' +
+            formatMoney(active.inCents, currency) +
+            (active.projectedInCents ? ', projeção da agenda ' + formatMoney(active.projectedInCents, currency) : '') +
+            ', sai ' +
+            formatMoney(active.outCents, currency) +
+            ', saldo ' +
+            formatMoney(active.balanceCents, currency)
           : ''}
       </p>
       {active && hover != null && (
@@ -124,6 +133,11 @@ export function CashFlowChart({ days, currency }: { days: FlowDay[]; currency: C
           <p className="flex justify-between text-muted-foreground">
             Entra <span className="tabular-nums text-foreground">{formatMoney(active.inCents, currency)}</span>
           </p>
+          {active.projectedInCents ? (
+            <p className="flex justify-between text-muted-foreground">
+              Agenda (projeção) <span className="tabular-nums text-foreground">{formatMoney(active.projectedInCents, currency)}</span>
+            </p>
+          ) : null}
           <p className="flex justify-between text-muted-foreground">
             Sai <span className="tabular-nums text-foreground">{formatMoney(active.outCents, currency)}</span>
           </p>

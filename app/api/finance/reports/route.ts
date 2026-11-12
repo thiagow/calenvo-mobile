@@ -8,7 +8,10 @@ import { tenantCalendarDayWindow, todayInZone } from '@/lib/timezone'
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 
-/** GET ?from=YYYY-MM-DD&to=YYYY-MM-DD&days=30 — DRE (caixa e competência) e fluxo projetado. MASTER. */
+/**
+ * GET ?from=YYYY-MM-DD&to=YYYY-MM-DD&days=30&projection=1 — DRE (caixa e competência) e fluxo projetado.
+ * `projection=1` soma ao fluxo a projeção dos agendamentos ainda sem comanda. MASTER.
+ */
 export const GET = financeRoute({ requireMaster: true }, 'reports', async ({ scope }, request) => {
   const params = request.nextUrl.searchParams
   const days = Math.min(90, Math.max(7, Number(params.get('days')) || 30))
@@ -22,7 +25,7 @@ export const GET = financeRoute({ requireMaster: true }, 'reports', async ({ sco
     const to = tenantCalendarDayWindow(tz, toStr).end
     const [statement, cashFlow] = await Promise.all([
       incomeStatement(tx, scope.tenantId, from, to),
-      projectedCashFlow(tx, scope.tenantId, days)
+      projectedCashFlow(tx, scope.tenantId, days, { includeAppointments: params.get('projection') === '1' })
     ])
     return { from: fromStr, to: toStr, statement, cashFlow }
   })

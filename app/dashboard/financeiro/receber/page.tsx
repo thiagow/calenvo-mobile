@@ -20,6 +20,7 @@ import { ClientTabDialog } from '../_components/client-tab-dialog'
 import { NewSaleDialog } from '../_components/new-sale-dialog'
 import type { ClientOption } from '@/components/finance/client-combobox'
 import { EntryList, FilterPills, type EntryFilter } from '../_components/entry-list'
+import { MonthFilter, currentMonth } from '../_components/month-filter'
 import { ReceivableDialog } from '../_components/receivable-dialog'
 
 interface ReceivableRow {
@@ -93,14 +94,18 @@ export default function ReceivablesPage() {
 
 function ReceivablesContent({ currency, isMaster }: { currency: CurrencyCode; isMaster: boolean }) {
   const [filter, setFilter] = useState<EntryFilter>('open')
+  const [month, setMonth] = useState<string | null>(() => currentMonth())
   const [search, setSearch] = useState('')
   const [rows, setRows] = useState<ReceivableRow[]>([])
   const [loading, setLoading] = useState(true)
   const [selected, setSelected] = useState<string | null>(null)
+  // "Vencidas" já é o recorte de tudo que passou do prazo: o mês não se aplica.
+  const monthApplies = filter !== 'overdue'
 
   const load = useCallback(async () => {
     try {
       const params = new URLSearchParams({ status: filter })
+      if (monthApplies && month) params.set('month', month)
       if (search.trim()) params.set('q', search.trim())
       const { receivables } = await financeFetch<{ receivables: ReceivableRow[] }>(`/api/finance/receivables?${params}`)
       setRows(receivables)
@@ -109,7 +114,7 @@ function ReceivablesContent({ currency, isMaster }: { currency: CurrencyCode; is
     } finally {
       setLoading(false)
     }
-  }, [filter, search])
+  }, [filter, month, monthApplies, search])
 
   useEffect(() => {
     setLoading(true)
@@ -125,6 +130,7 @@ function ReceivablesContent({ currency, isMaster }: { currency: CurrencyCode; is
   return (
     <div className="space-y-3">
       <FilterPills value={filter} onChange={setFilter} />
+      {monthApplies && <MonthFilter value={month} onChange={setMonth} />}
       <div className="relative">
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
         <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar por cliente ou descrição" className="pl-9" />
@@ -141,7 +147,7 @@ function ReceivablesContent({ currency, isMaster }: { currency: CurrencyCode; is
         }))}
         currency={currency}
         loading={loading}
-        empty={filter === 'open' ? 'Nada em aberto. Tudo recebido.' : 'Nenhuma conta aqui.'}
+        empty={filter === 'open' ? (monthApplies && month ? 'Nada em aberto com vencimento neste mês.' : 'Nada em aberto. Tudo recebido.') : 'Nenhuma conta aqui.'}
         onSelect={setSelected}
       />
       <ReceivableDialog receivableId={selected} currency={currency} isMaster={isMaster} onClose={() => setSelected(null)} />

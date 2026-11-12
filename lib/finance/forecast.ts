@@ -154,6 +154,15 @@ export function buildForecast(input: {
   }
 }
 
+/**
+ * Quanto se espera receber, num dia, dos agendamentos ainda sem comanda:
+ * confirmados por inteiro + a confirmar × taxa de comparecimento (1 quando a
+ * amostra histórica é pequena demais). Não inclui recebíveis já existentes.
+ */
+export function expectedAppointmentsForDay(day: Pick<ForecastDay, 'confirmedCents' | 'unconfirmedCents'>, showRate: number | null): number {
+  return day.confirmedCents + Math.round(day.unconfirmedCents * (showRate ?? 1))
+}
+
 /* ----------------------------------- Leitura ----------------------------------- */
 
 const OPEN_APPOINTMENT_STATUSES = ['SCHEDULED', 'CONFIRMED', 'IN_PROGRESS'] as const
