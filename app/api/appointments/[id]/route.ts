@@ -376,6 +376,13 @@ export async function PUT(
               serviceName,
               updatedAppointment.date
             )
+            // Reserva do cliente que ficou pendente: agora que o negócio confirmou,
+            // avisa o cliente (no-op para agendamentos sem o marcador de pendência).
+            await WhatsAppTriggerService.onAppointmentConfirmedAfterReview(
+              updatedAppointment as any,
+              serviceName,
+              updatedAppointment.professional || undefined
+            )
             break
 
           case 'CANCELLED':

@@ -65,6 +65,7 @@ const WhatsAppSettingsSchema = z.object({
   notifyOnCreate: z.boolean(),
   createDelayMinutes: z.number().min(0),
   createMessage: z.string().max(120).optional(),
+  pendingMessage: z.string().max(400).optional(),
   notifyOnCancel: z.boolean(),
   cancelDelayMinutes: z.number().min(0),
   cancelMessage: z.string().max(120).optional(),

@@ -12,25 +12,14 @@ import { formatWhatsAppNumber } from './utils';
 import { decryptSecret } from './crypto';
 import { sendText } from './uazapi';
 import { DEFAULT_TIMEZONE, formatInZone } from './timezone';
+import { DEFAULT_NOTIFICATION_MESSAGES } from './whatsapp-default-messages';
 
 export const DEFAULT_PROFESSIONAL_CANCEL_MESSAGE =
   'O cliente {{nome_cliente}} cancelou o agendamento de {{servico}} em {{data}} às {{hora}}.';
 export const DEFAULT_PROFESSIONAL_BOOKING_MESSAGE =
   'Novo agendamento: {{nome_cliente}} agendou {{servico}} em {{data}} às {{hora}}.';
 
-/**
- * Texto de reserva de cada notificação ao cliente. Usado quando o negócio ligou o
- * toggle mas deixou a mensagem em branco — sem isso o envio real saía VAZIO (a
- * Uazapi recusa) enquanto o botão "enviar teste" funcionava, porque o teste já
- * tinha esse fallback. Fonte única: o app/actions/whatsapp.ts também lê daqui.
- */
-export const DEFAULT_NOTIFICATION_MESSAGES = {
-  createMessage: 'Olá {{nome_cliente}}! Seu agendamento foi confirmado para {{data}} às {{hora}}. Serviço: {{servico}}. Até breve!',
-  cancelMessage: 'Olá {{nome_cliente}}, seu agendamento do dia {{data}} às {{hora}} foi cancelado. Entre em contato para reagendar.',
-  confirmationMessage: 'Olá {{nome_cliente}}! Você tem {{servico}} em {{data}} às {{hora}}. Confirme sua presença: {{link_confirmacao}}',
-  reminderMessage: 'Oi {{nome_cliente}}! Seu atendimento é daqui a poucas horas ({{hora}}). Te esperamos!',
-  completedMessage: 'Olá {{nome_cliente}}, obrigado pela visita! Se puder, deixe sua avaliação: {{link_avaliacao}}',
-} as const;
+export { DEFAULT_NOTIFICATION_MESSAGES };
 
 export class WhatsAppTriggerService {
   /**
@@ -155,6 +144,66 @@ export class WhatsAppTriggerService {
       await this.sendViaUazapi(config.apiKey, appointment.client.phone, message);
     } catch (error) {
       console.error('[WhatsAppTrigger] Error in onAppointmentCreated:', error);
+    }
+  }
+
+  /**
+   * Reserva feita pelo próprio cliente (página pública / chat) que entrou como
+   * pendente (confirmação automática desligada). Substitui o "foi confirmado" de
+   * `onAppointmentCreated`, que seria falso: o negócio ainda não confirmou.
+   * Respeita o mesmo toggle `notifyOnCreate`.
+   */
+  static async onAppointmentPendingConfirmation(
+    appointment: Appointment & { client: Client; user: { businessName?: string | null } },
+    serviceName?: string,
+    professionalName?: string
+  ): Promise<void> {
+    try {
+      const config = await prisma.whatsAppConfig.findUnique({
+        where: { userId: appointment.userId },
+      });
+
+      if (!config || !config.enabled || !config.isConnected || !config.apiKey || !config.notifyOnCreate) return;
+      if (!appointment.client.phone) return;
+
+      const message = this.replaceVariables(config.pendingMessage || DEFAULT_NOTIFICATION_MESSAGES.pendingMessage, {
+        clientName: appointment.client.name,
+        appointmentDate: appointment.date,
+        timeZone: await this.getTenantTimeZone(appointment.userId),
+        serviceName,
+        professionalName,
+        businessName: appointment.user.businessName || undefined,
+      });
+
+      await this.sendViaUazapi(config.apiKey, appointment.client.phone, message);
+    } catch (error) {
+      console.error('[WhatsAppTrigger] Error in onAppointmentPendingConfirmation:', error);
+    }
+  }
+
+  /**
+   * O negócio confirmou uma reserva que estava pendente: avisa o cliente com a
+   * mensagem de "Confirmação de Agendamento". Só dispara para reservas marcadas
+   * com `awaitingConfirmationNotice` (as que receberam o aviso de pendência) e
+   * consome o marcador de forma atômica — confirmar duas vezes, ou dois cliques
+   * concorrentes, nunca mandam duas mensagens, e agendamentos criados pelo
+   * dashboard (que já saíram "confirmados") não recebem nada.
+   */
+  static async onAppointmentConfirmedAfterReview(
+    appointment: Appointment & { client: Client; user: { businessName?: string | null } },
+    serviceName?: string,
+    professionalName?: string
+  ): Promise<void> {
+    try {
+      const claim = await prisma.appointment.updateMany({
+        where: { id: appointment.id, awaitingConfirmationNotice: true },
+        data: { awaitingConfirmationNotice: false },
+      });
+      if (claim.count === 0) return;
+
+      await this.onAppointmentCreated(appointment, serviceName, professionalName);
+    } catch (error) {
+      console.error('[WhatsAppTrigger] Error in onAppointmentConfirmedAfterReview:', error);
     }
   }
 

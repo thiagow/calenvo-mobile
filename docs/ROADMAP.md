@@ -78,16 +78,7 @@ Hoje o upload de logomarca (em Configurações) provavelmente aceita a imagem co
 
 ## 7. Confirmação automática — ajuste para chat e página pública
 
-**Status:** 🔍 A analisar
-
-O toggle "Confirmação automática" em Configurações hoje aparentemente controla o status inicial do agendamento de forma genérica (`autoConfirm` em `BusinessConfig`, usado em `lib/ai/chat-agent.ts` no momento da criação: `initialStatus = tenant.businessConfig.autoConfirm ? 'CONFIRMED' : 'SCHEDULED'`). O ajuste pedido é separar o comportamento especificamente para agendamentos vindos do **chat** e da **página pública**:
-
-- Quando a confirmação automática estiver **desligada** para esses canais: o agendamento é criado como `SCHEDULED` (pendente), o cliente recebe uma mensagem avisando que o agendamento **precisa de confirmação** do negócio, e a notificação normal de "agendamento confirmado" só é enviada **depois** que o negócio confirmar manualmente pelo dashboard.
-- Hoje, pelo fluxo do dashboard, ao marcar como `CONFIRMED` já dispara `WhatsAppTriggerService.onAppointmentConfirmed` (`app/api/appointments/[id]/route.ts`) — esse caminho já serve para a "confirmação após revisão manual"; o que falta é a mensagem inicial diferenciada avisando que está pendente, no momento da criação via chat/página pública.
-
-**Pontos a analisar:**
-- Novo template de mensagem "Agendamento recebido, aguardando confirmação" — key nova no `WhatsAppConfig` (mesmo padrão de `notifyOnCreate`/`createMessage` etc.) ou reaproveitar a mensagem de criação existente com uma variante condicional.
-- Escopo do toggle: hoje é uma configuração única (`autoConfirm`); avaliar se vira duas configs independentes (confirmação automática para chat vs. para página pública) ou uma só que cobre "reservas feitas por canais públicos" como conceito único.
+**Status:** ✅ Concluído — ver seção "Concluído" no fim do documento.
 
 ---
 
@@ -136,3 +127,9 @@ Business owner pode habilitar auto-cancelamento com prazo mínimo de antecedênc
 **Concluído em:** 2026-11-12
 
 Seletor ao lado da busca (nome A-Z/Z-A, mais recentes/antigos, mais agendamentos). Padrão A-Z, comparação sem acento/caixa e com números naturais (`lib/client-sort.ts`, testado). A escolha fica salva por navegador.
+
+### 7. Confirmação automática — chat e página pública
+
+**Concluído em:** 2026-11-12 (migration `20261112120000_add_pending_booking_notice` — aplicar no banco antes do deploy)
+
+Com a Confirmação Automática desligada, a reserva do cliente (página pública ou chat) entra como `SCHEDULED` e o cliente recebe o aviso "aguardando confirmação" (`WhatsAppConfig.pendingMessage`, editável em Canais de Atendimento; mesmo toggle `notifyOnCreate`) em vez de um "foi confirmado" falso. A reserva grava `Appointment.awaitingConfirmationNotice`; quando o negócio confirma no dashboard o marcador é consumido de forma atômica e o cliente recebe a mensagem de Confirmação de Agendamento uma única vez. Agendamentos criados pelo dashboard não mudam. O agente de IA do chat recebe `pendingConfirmation` e é instruído a não dizer "confirmado". Decisão: um único toggle (`autoConfirm`), sem separar por canal.

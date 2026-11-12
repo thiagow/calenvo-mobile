@@ -16,6 +16,7 @@ import { VariableHelper } from './variable-helper';
 import { MessagePreview } from './message-preview';
 import { Textarea } from '@/components/ui/textarea';
 import { TestMessageDialog } from './test-message-dialog';
+import { DEFAULT_NOTIFICATION_MESSAGES } from '@/lib/whatsapp-default-messages';
 
 interface NotificationSettingsProps {
   config: PublicWhatsAppConfig;
@@ -30,6 +31,8 @@ export function NotificationSettings({ config, disabled = false }: NotificationS
   const [notifyOnCreate, setNotifyOnCreate] = useState(config.notifyOnCreate);
   const [createDelayMinutes, setCreateDelayMinutes] = useState(config.createDelayMinutes);
   const [createMessage, setCreateMessage] = useState(config.createMessage || '');
+  // Reserva do cliente que ficou pendente (confirmação automática desligada)
+  const [pendingMessage, setPendingMessage] = useState(config.pendingMessage || '');
 
   // Cancellation notification
   const [notifyOnCancel, setNotifyOnCancel] = useState(config.notifyOnCancel);
@@ -76,6 +79,7 @@ export function NotificationSettings({ config, disabled = false }: NotificationS
       notifyOnCreate !== config.notifyOnCreate ||
       createDelayMinutes !== config.createDelayMinutes ||
       createMessage !== (config.createMessage || '') ||
+      pendingMessage !== (config.pendingMessage || '') ||
       notifyOnCancel !== config.notifyOnCancel ||
       cancelMessage !== (config.cancelMessage || '') ||
       notifyProfessionalOnCancel !== config.notifyProfessionalOnCancel ||
@@ -97,6 +101,7 @@ export function NotificationSettings({ config, disabled = false }: NotificationS
     notifyOnCreate,
     createDelayMinutes,
     createMessage,
+    pendingMessage,
     notifyOnCancel,
     cancelMessage,
     notifyProfessionalOnCancel,
@@ -123,6 +128,7 @@ export function NotificationSettings({ config, disabled = false }: NotificationS
         notifyOnCreate,
         createDelayMinutes,
         createMessage,
+        pendingMessage,
         notifyOnCancel,
         cancelDelayMinutes: 0, // v3.0: Always send immediately
         cancelMessage,
@@ -238,6 +244,48 @@ export function NotificationSettings({ config, disabled = false }: NotificationS
         disabled={disabled}
         defaultPhone={config.phoneNumber || undefined}
       />
+
+      {/* 1b. Reserva do cliente aguardando confirmação do negócio */}
+      <Card>
+        <CardHeader>
+          <div className="flex items-start gap-3">
+            <Clock className="h-5 w-5 text-amber-600 mt-1" />
+            <div className="space-y-1">
+              <CardTitle className="text-base">Agendamento Aguardando Confirmação</CardTitle>
+              <CardDescription>
+                Enviada no lugar da confirmação quando o cliente agenda pela página pública ou pelo chat e a
+                Confirmação Automática está desligada. Quando você confirmar, ele recebe a mensagem de
+                Confirmação de Agendamento.
+              </CardDescription>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {!notifyOnCreate && (
+            <Alert>
+              <AlertCircle className="h-4 w-4" />
+              <AlertDescription>
+                Ative a Confirmação de Agendamento acima para enviar este aviso.
+              </AlertDescription>
+            </Alert>
+          )}
+          <div className="space-y-2">
+            <label className="text-sm font-medium" htmlFor="pending-message">Mensagem personalizada</label>
+            <Textarea
+              id="pending-message"
+              value={pendingMessage}
+              onChange={(e) => setPendingMessage(e.target.value)}
+              placeholder={DEFAULT_NOTIFICATION_MESSAGES.pendingMessage}
+              disabled={disabled || !notifyOnCreate}
+              rows={3}
+              maxLength={400}
+            />
+            <p className="text-xs text-muted-foreground">Máximo 400 caracteres. Em branco, usa a mensagem padrão.</p>
+          </div>
+          <VariableHelper />
+          <MessagePreview message={pendingMessage || DEFAULT_NOTIFICATION_MESSAGES.pendingMessage} />
+        </CardContent>
+      </Card>
 
       {/* 2. Cancellation Notification (v3.0 - Real-time only) */}
       <Card>

@@ -78,6 +78,15 @@ describe('buildSystemPrompt', () => {
     expect(prompt).not.toContain('2023')
   })
 
+  it('instrui a não dizer "confirmado" quando a reserva fica pendente', async () => {
+    const { buildSystemPrompt } = await import('@/lib/ai/chat-agent')
+
+    const prompt = buildSystemPrompt(tenant)
+
+    expect(prompt).toContain('pendingConfirmation')
+    expect(prompt).toMatch(/nunca diga "agendamento confirmado"/)
+  })
+
   it('instrui a resolver datas sem ano usando a data de hoje como referência', async () => {
     const { buildSystemPrompt } = await import('@/lib/ai/chat-agent')
 

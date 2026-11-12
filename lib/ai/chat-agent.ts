@@ -325,6 +325,8 @@ export async function executeTool(
               userId: tenant.id,
               price: service.price || undefined,
               notes: 'Criado via chat de IA (widget)',
+              // Reserva pendente: avisa o cliente e, ao confirmar, manda o "confirmado" uma vez.
+              awaitingConfirmationNotice: initialStatus === 'SCHEDULED',
             },
           })
           return { ok: true as const, appointment: created }
@@ -338,7 +340,11 @@ export async function executeTool(
           : null
 
         try {
-          await WhatsAppTriggerService.onAppointmentCreated(
+          const clientNotice = appointment.status === 'SCHEDULED'
+            ? WhatsAppTriggerService.onAppointmentPendingConfirmation
+            : WhatsAppTriggerService.onAppointmentCreated
+          await clientNotice.call(
+            WhatsAppTriggerService,
             { ...appointment, client: clientRecord, user: { businessName: tenant.businessName } } as any,
             service.name,
             professional?.name ?? undefined
@@ -361,6 +367,7 @@ export async function executeTool(
           success: true,
           appointmentId: appointment.id,
           status: appointment.status,
+          pendingConfirmation: appointment.status === 'SCHEDULED',
           date: appointment.date,
           professionalName: professional?.name ?? null,
         }
@@ -444,7 +451,7 @@ Seu objetivo é ajudar o visitante a marcar um horário. Fluxo recomendado:
 4. Se o cliente mencionar uma data sem o ano, calcule o ano a partir da data de hoje informada acima: use o ano atual, ou o ano seguinte se essa data já tiver passado neste ano. Sempre chame check_availability com a data resolvida no formato AAAA-MM-DD — mesmo que seja uma data diferente das que você já sugeriu antes. Nunca diga que uma data não está disponível sem antes checar essa data específica com check_availability.
 5. Confirme com a pessoa qual horário ela quer, e peça nome e telefone.
 6. Só chame create_appointment depois que o cliente tiver informado, na conversa, o nome e o telefone reais dele — nunca antes disso. Se ele confirmar o horário mas não tiver dito nome/telefone ainda, pergunte e espere a resposta antes de chamar a ferramenta.
-7. Depois de criar, confirme o agendamento de forma clara (data, horário, serviço, e o nome do profissional quando houver um definido).
+7. Depois de criar, resuma o agendamento de forma clara (data, horário, serviço, e o nome do profissional quando houver um definido). Se o retorno de create_appointment tiver "pendingConfirmation": true, o horário ainda NÃO está confirmado: diga que o pedido foi recebido e que o estabelecimento vai confirmar — nunca diga "agendamento confirmado" nesse caso.
 
 Se o cliente disser que já tem agendamento e quiser consultar ou cancelar: peça o telefone dele e chame list_my_appointments. Mostre os agendamentos em aberto retornados. Se ele quiser cancelar um deles, confirme explicitamente qual (e que ele tem certeza) antes de chamar cancel_appointment — nunca cancele sem essa confirmação. Se a ferramenta retornar erro (ex.: negócio não permite auto-cancelamento, ou fora do prazo mínimo de antecedência), explique o motivo com educação e sugira que ele entre em contato diretamente.
 

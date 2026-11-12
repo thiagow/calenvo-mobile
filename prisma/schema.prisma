@@ -458,6 +458,11 @@ model Appointment {
   confirmedAt        DateTime?
   cancellationReason String?   @db.Text
 
+  // Reserva feita pelo cliente (página pública / chat) que entrou como pendente: o cliente
+  // recebeu o aviso "aguardando confirmação" e deve receber o "confirmado" quando o negócio
+  // confirmar. Consumido (vira false) no envio, para nunca mandar duas vezes.
+  awaitingConfirmationNotice Boolean @default(false)
+
   userId   String
   user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
   clientId String
@@ -687,6 +692,8 @@ model WhatsAppConfig {
   notifyOnCreate     Boolean @default(true)
   createDelayMinutes Int     @default(0)
   createMessage      String? @db.Text
+  // Reserva do cliente que ficou pendente (confirmação automática desligada)
+  pendingMessage     String? @db.Text
 
   // Cancelamento (logo após cancelar)
   notifyOnCancel     Boolean @default(true)

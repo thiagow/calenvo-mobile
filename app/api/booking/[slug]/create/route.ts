@@ -157,7 +157,10 @@ export async function POST(
           professionalId: resolution.professionalId,
           clientId,
           userId: user.id,
-          price: service.price || undefined
+          price: service.price || undefined,
+          // Reserva pendente: o cliente é avisado de que aguarda confirmação e,
+          // quando o negócio confirmar, recebe o "confirmado" (uma única vez).
+          awaitingConfirmationNotice: initialStatus === 'SCHEDULED'
         }
       })
 
@@ -191,7 +194,11 @@ export async function POST(
 
     // Enviar notificação via WhatsApp se configurado
     try {
-      await WhatsAppTriggerService.onAppointmentCreated(
+      const clientNotice = appointment.status === 'SCHEDULED'
+        ? WhatsAppTriggerService.onAppointmentPendingConfirmation
+        : WhatsAppTriggerService.onAppointmentCreated
+      await clientNotice.call(
+        WhatsAppTriggerService,
         { ...appointment, client, user: { businessName: user.businessName } } as any,
         service.name,
         professional?.name ?? undefined
