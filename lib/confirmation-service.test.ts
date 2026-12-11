@@ -152,6 +152,18 @@ describe('resolveConfirmationView', () => {
     expect(view.canConfirm).toBe(true)
   })
 
+  it('CONFIRMED pelo dashboard (sem confirmedAt) → já abre como CONFIRMED, sem botão de confirmar', async () => {
+    makeFixture({ status: 'CONFIRMED' })
+    const { token, tokenHash } = generateConfirmationToken()
+    confirmation.tokenHash = tokenHash
+
+    const { resolveConfirmationView } = await import('@/lib/confirmation-service')
+    const view = await resolveConfirmationView(token)
+
+    expect(view.state).toBe('CONFIRMED')
+    expect(view.canConfirm).toBe(false)
+  })
+
   it('data já passada e nunca respondida → PAST', async () => {
     makeFixture({ date: new Date(Date.now() - 60 * 60 * 1000) })
     const { token, tokenHash } = generateConfirmationToken()

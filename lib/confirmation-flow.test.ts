@@ -74,14 +74,29 @@ describe('confirmAppointmentAsClient', () => {
     expect(updateCalls).toHaveLength(0)
   })
 
-  it('já CONFIRMED → idempotente, não chama update nem notifica de novo', async () => {
+  it('já confirmado pelo cliente → idempotente, não chama update nem notifica de novo', async () => {
     mockAppointment.status = 'CONFIRMED'
+    mockAppointment.confirmedAt = new Date()
     const { confirmAppointmentAsClient } = await import('@/lib/appointment-service')
 
     const result = await confirmAppointmentAsClient({ tenantId: 'tenant-a', appointmentId: 'appt-1' })
 
     expect(result).toEqual({ success: true, alreadyConfirmed: true })
     expect(updateCalls).toHaveLength(0)
+    expect(notifyCalls).toHaveLength(0)
+  })
+
+  it('CONFIRMED pelo dashboard (sem confirmedAt) → registra só confirmedAt, sem notificar de novo', async () => {
+    mockAppointment.status = 'CONFIRMED'
+    mockAppointment.confirmedAt = null
+    const { confirmAppointmentAsClient } = await import('@/lib/appointment-service')
+
+    const result = await confirmAppointmentAsClient({ tenantId: 'tenant-a', appointmentId: 'appt-1' })
+
+    expect(result).toEqual({ success: true, alreadyConfirmed: true })
+    expect(updateCalls).toHaveLength(1)
+    expect(Object.keys(updateCalls[0].data)).toEqual(['confirmedAt'])
+    expect(updateCalls[0].data.confirmedAt).toBeInstanceOf(Date)
     expect(notifyCalls).toHaveLength(0)
   })
 

@@ -13,6 +13,40 @@ interface ConfirmationViewClientProps {
   initialView: ConfirmationView
 }
 
+interface ActionResponse {
+  ok: boolean
+  error?: string
+  view?: ConfirmationView
+}
+
+const NETWORK_ERROR = 'Sem conexão com a internet. Verifique sua rede e tente novamente.'
+
+/**
+ * Separa falha de rede (o `fetch` lança) de falha do servidor (resposta sem JSON,
+ * ex.: 502 da plataforma). Antes, as duas apareciam como "verifique sua conexão",
+ * o que escondia erros reais do servidor.
+ */
+async function postAction(url: string, serverErrorMessage: string, init?: RequestInit): Promise<ActionResponse> {
+  let res: Response
+  try {
+    res = await fetch(url, { method: 'POST', ...init })
+  } catch {
+    return { ok: false, error: NETWORK_ERROR }
+  }
+
+  try {
+    const data = (await res.json()) as Partial<ActionResponse> | null
+    return {
+      ok: Boolean(data?.ok),
+      error: data?.ok ? undefined : data?.error || serverErrorMessage,
+      view: data?.view,
+    }
+  } catch {
+    console.error(`[confirmation] Resposta inválida do servidor (HTTP ${res.status}) em ${url.split('/').pop()}`)
+    return { ok: false, error: serverErrorMessage }
+  }
+}
+
 const fadeUp = {
   hidden: { opacity: 0, y: 8 },
   visible: (delay: number) => ({ opacity: 1, y: 0, transition: { duration: 0.24, delay, ease: 'easeOut' } }),
@@ -72,36 +106,27 @@ export function ConfirmationViewClient({ token, initialView }: ConfirmationViewC
   async function handleConfirm() {
     setError(null)
     setConfirming(true)
-    try {
-      const res = await fetch(`/api/c/${token}/confirm`, { method: 'POST' })
-      const data = await res.json()
-      if (data?.view) setView(data.view)
-      if (!data?.ok) setError(data?.error || 'Não foi possível confirmar. Tente novamente.')
-    } catch {
-      setError('Não foi possível confirmar. Verifique sua conexão.')
-    } finally {
-      setConfirming(false)
-    }
+    const result = await postAction(
+      `/api/c/${token}/confirm`,
+      'Tivemos um problema ao confirmar. Tente novamente em instantes.'
+    )
+    if (result.view) setView(result.view)
+    if (!result.ok) setError(result.error ?? null)
+    setConfirming(false)
   }
 
   async function handleCancelSubmit(reason: string) {
     setError(null)
     setCancelling(true)
-    try {
-      const res = await fetch(`/api/c/${token}/cancel`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ reason }),
-      })
-      const data = await res.json()
-      if (data?.view) setView(data.view)
-      if (!data?.ok) setError(data?.error || 'Não foi possível cancelar. Tente novamente.')
-    } catch {
-      setError('Não foi possível cancelar. Verifique sua conexão.')
-    } finally {
-      setCancelling(false)
-      setSheetOpen(false)
-    }
+    const result = await postAction(
+      `/api/c/${token}/cancel`,
+      'Tivemos um problema ao cancelar. Tente novamente em instantes.',
+      { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reason }) }
+    )
+    if (result.view) setView(result.view)
+    if (!result.ok) setError(result.error ?? null)
+    setCancelling(false)
+    setSheetOpen(false)
   }
 
   return (

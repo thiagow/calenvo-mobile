@@ -480,6 +480,11 @@ export async function confirmAppointmentAsClient(params: {
   if (!appointment) return { success: false, error: 'Agendamento não encontrado' }
 
   if (appointment.status === 'CONFIRMED' || appointment.status === 'IN_PROGRESS') {
+    // Confirmado pelo dashboard (só muda o status): registra a resposta do cliente
+    // para que a página /c/[token] passe a exibir "Presença confirmada".
+    if (!appointment.confirmedAt) {
+      await prisma.appointment.update({ where: { id: appointment.id }, data: { confirmedAt: new Date() } })
+    }
     return { success: true, alreadyConfirmed: true }
   }
   if (!OPEN_APPOINTMENT_STATUSES.includes(appointment.status)) {

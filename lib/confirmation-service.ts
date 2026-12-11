@@ -93,7 +93,8 @@ function buildView(
     state = 'CANCEL_REQUESTED'
   } else if (appointment.status === 'CANCELLED') {
     state = 'CANCELLED'
-  } else if (appointment.confirmedAt) {
+  } else if (appointment.confirmedAt || appointment.status === 'CONFIRMED' || appointment.status === 'IN_PROGRESS') {
+    // status CONFIRMED sem confirmedAt = o dono confirmou pelo dashboard; para o cliente é o mesmo estado.
     state = 'CONFIRMED'
   } else if (appointment.date.getTime() < Date.now()) {
     state = 'PAST'

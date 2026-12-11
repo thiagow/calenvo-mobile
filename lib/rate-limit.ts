@@ -43,18 +43,36 @@ export interface RateLimitResult {
   reset: number
 }
 
-// `failClosed: true` bloqueia a requisição quando o Upstash não está configurado, em vez
-// de deixar passar. Usar em rotas públicas e não autenticadas onde tráfego sem limite vira
-// custo direto da plataforma (ex.: chat do widget, que chama a OpenAI a cada request).
+// Teto para a chamada ao Upstash: o rate limit é uma proteção, não pode virar o gargalo
+// (nem estourar o timeout da function) quando o Redis está lento.
+const LIMIT_TIMEOUT_MS = 1500
+
+function unavailable(failClosed: boolean | undefined): RateLimitResult {
+  return { success: !failClosed, limit: 0, remaining: 0, reset: 0 }
+}
+
+// `failClosed: true` bloqueia a requisição quando o Upstash não está configurado OU está
+// indisponível (erro, cota excedida, timeout), em vez de deixar passar. Usar em rotas
+// públicas onde tráfego sem limite vira custo direto da plataforma (ex.: chat do widget,
+// que chama a OpenAI a cada request). Sem a flag, a falha do Upstash nunca derruba a rota.
 export async function checkRateLimit(
   identifier: string,
   options?: { failClosed?: boolean; tier?: RateLimitTier }
 ): Promise<RateLimitResult> {
   const limiter = getLimiter(options?.tier || 'default')
-  if (!limiter) {
-    return { success: !options?.failClosed, limit: 0, remaining: 0, reset: 0 }
-  }
+  if (!limiter) return unavailable(options?.failClosed)
 
-  const result = await limiter.limit(identifier)
-  return result
+  let timer: ReturnType<typeof setTimeout> | undefined
+  try {
+    const timeout = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error(`timeout após ${LIMIT_TIMEOUT_MS}ms`)), LIMIT_TIMEOUT_MS)
+    })
+    const result = await Promise.race([limiter.limit(identifier), timeout])
+    return { success: result.success, limit: result.limit, remaining: result.remaining, reset: result.reset }
+  } catch (error) {
+    console.error('[rate-limit] Upstash indisponível:', error instanceof Error ? error.message : error)
+    return unavailable(options?.failClosed)
+  } finally {
+    if (timer) clearTimeout(timer)
+  }
 }
