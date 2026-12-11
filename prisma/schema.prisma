@@ -109,6 +109,8 @@ model User {
   locale             String      @default("pt")
   isPaymentExempt    Boolean     @default(false)
   passwordChangedAt  DateTime?
+  // Senha temporária definida pelo admin: obriga a troca no próximo login.
+  mustChangePassword Boolean     @default(false)
   stripeCustomerId   String?
   subscriptionId     String?
   subscriptionStatus String?

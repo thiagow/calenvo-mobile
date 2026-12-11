@@ -84,6 +84,7 @@ export const authOptions: NextAuthOptions = {
           segmentTypes: user.segmentTypes,
           planType: user.planType,
           masterId: user.masterId,
+          mustChangePassword: user.mustChangePassword,
           rememberMe: credentials.rememberMe !== 'false'
         }
       }
@@ -115,41 +116,42 @@ export const authOptions: NextAuthOptions = {
     }
   },
   callbacks: {
-    async jwt({ token, user, trigger }) {
+    async jwt({ token, user }) {
+      if (user) {
+        console.log('💾 JWT callback: Storing user data in token')
+        token.id = user.id
+        token.role = (user as any).role
+        token.planType = (user as any).planType
+        token.businessName = (user as any).businessName
+        token.segmentTypes = (user as any).segmentTypes
+        token.masterId = (user as any).masterId
+        token.mustChangePassword = (user as any).mustChangePassword ?? false
+        token.rememberMe = (user as any).rememberMe ?? true
+      }
+
+      // Só se aplica a tokens já existentes (iat presente) — um login recém-feito nunca é stale.
+      if (!token.id || typeof token.iat !== 'number') return token
+
+      let dbUser: { passwordChangedAt: Date | null; mustChangePassword: boolean } | null
       try {
-        if (user) {
-          console.log('💾 JWT callback: Storing user data in token')
-          token.id = user.id
-          token.role = (user as any).role
-          token.planType = (user as any).planType
-          token.businessName = (user as any).businessName
-          token.segmentTypes = (user as any).segmentTypes
-          token.masterId = (user as any).masterId
-          token.rememberMe = (user as any).rememberMe ?? true
-        }
-
-        // Invalida sessões emitidas antes da senha ter sido trocada (ex.: via "esqueci senha").
-        // Só se aplica a tokens já existentes (iat presente) — um login recém-feito nunca é stale.
-        if (token.id && typeof token.iat === 'number') {
-          const dbUser = await prisma.user.findUnique({
-            where: { id: token.id as string },
-            select: { passwordChangedAt: true }
-          })
-
-          if (dbUser?.passwordChangedAt && dbUser.passwordChangedAt.getTime() / 1000 > token.iat) {
-            console.log('🚫 JWT callback: token anterior à troca de senha, forçando logout')
-            return null as any
-          }
-        }
-
-        return token
+        dbUser = await prisma.user.findUnique({
+          where: { id: token.id as string },
+          select: { passwordChangedAt: true, mustChangePassword: true }
+        })
       } catch (error) {
+        // Falha transitória não derruba uma sessão que já era válida.
         console.error('❌ JWT callback error:', error)
-        // Preserva o token existente (role/planType/etc.) em vez de descartá-lo —
-        // uma falha transitória na checagem de passwordChangedAt não deve degradar
-        // uma sessão que já era válida.
         return token
       }
+
+      // Sessão emitida antes da troca de senha (ou de conta excluída). TEM que lançar:
+      // `return null` não encerra a sessão no next-auth 4 — ela sobrevivia sem id/role.
+      if (!dbUser || (dbUser.passwordChangedAt && dbUser.passwordChangedAt.getTime() / 1000 > token.iat)) {
+        throw new Error('SESSION_REVOKED')
+      }
+
+      token.mustChangePassword = dbUser.mustChangePassword
+      return token
     },
     async session({ session, token }) {
       try {

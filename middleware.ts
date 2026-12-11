@@ -4,6 +4,7 @@ import type { NextRequest } from 'next/server'
 import { getToken } from 'next-auth/jwt'
 import createIntlMiddleware from 'next-intl/middleware'
 import { routing } from './i18n/routing'
+import { passwordGate } from './lib/password-gate'
 
 const intlMiddleware = createIntlMiddleware(routing)
 
@@ -82,6 +83,15 @@ export async function middleware(request: NextRequest) {
     cookieName: 'next-auth.session-token',
     secureCookie: false
   })
+
+  // Senha temporária (reset pelo admin): nada do sistema até o dono criar a própria.
+  const gate = passwordGate(pathname, token?.mustChangePassword === true)
+  if (gate === 'redirect') {
+    return NextResponse.redirect(new URL('/change-password', request.url))
+  }
+  if (gate === 'forbid') {
+    return NextResponse.json({ error: 'Troque a senha temporária para continuar' }, { status: 403 })
+  }
 
   // Protect /saas-admin routes - only SAAS_ADMIN can access
   if (pathname.startsWith('/saas-admin')) {

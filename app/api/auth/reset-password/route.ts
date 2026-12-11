@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import crypto from 'crypto'
 import bcrypt from 'bcryptjs'
 import { prisma } from '@/lib/db'
+import { passwordChangedNow } from '@/lib/account-password'
 
 export async function POST(req: NextRequest) {
   try {
@@ -35,13 +36,11 @@ export async function POST(req: NextRequest) {
     }
 
     const hashedPassword = await bcrypt.hash(password, 12)
-    const now = new Date()
-
     // updateMany: contas criadas pelo admin geram um registro MASTER e um PROFESSIONAL
     // com o mesmo e-mail e senha — o reset mantém os dois sincronizados.
     await prisma.user.updateMany({
       where: { email: verification.identifier },
-      data: { password: hashedPassword, passwordChangedAt: now }
+      data: { password: hashedPassword, passwordChangedAt: passwordChangedNow(), mustChangePassword: false }
     })
 
     // Invalida qualquer outro token pendente para esse e-mail (não só o usado agora)

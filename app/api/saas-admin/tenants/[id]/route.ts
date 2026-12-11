@@ -21,6 +21,7 @@ export async function GET(
 
         const tenant = await prisma.user.findUnique({
             where: { id },
+            omit: { password: true },
             include: {
                 businessConfig: true,
                 tenantFeatures: {

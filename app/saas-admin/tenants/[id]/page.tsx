@@ -25,6 +25,7 @@ import {
     AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { useDialog } from '@/components/providers/dialog-provider'
+import { ResetOwnerPasswordDialog } from '@/components/saas-admin/reset-owner-password-dialog'
 import { SegmentMultiSelect } from '@/components/shared/segment-multi-select'
 import { toast } from 'sonner'
 
@@ -318,7 +319,7 @@ export default function TenantDetailsPage({ params }: { params: { id: string } }
 
     return (
         <div className="space-y-6">
-            <div className="flex items-center gap-4">
+            <div className="flex flex-wrap items-center gap-4">
                 <Button variant="outline" size="sm" onClick={() => router.back()}>
                     <ArrowLeft className="h-4 w-4 mr-1" />
                     Voltar
@@ -327,6 +328,7 @@ export default function TenantDetailsPage({ params }: { params: { id: string } }
                     <h1 className="text-3xl font-bold">{tenant.businessName || tenant.name}</h1>
                     <p className="text-muted-foreground">{tenant.email}</p>
                 </div>
+                <ResetOwnerPasswordDialog tenantId={params.id} ownerName={tenant.name || tenant.email} ownerEmail={tenant.email} />
                 <Button
                     variant={tenant.isPaymentExempt ? 'outline' : 'secondary'}
                     onClick={handleToggleExempt}

@@ -35,6 +35,7 @@ export default function LogsPage() {
     const getActionLabel = (action: string) => {
         const labels: Record<string, string> = {
             'TENANT_BLOCKED': 'Tenant Bloqueado',
+            'TENANT_PASSWORD_RESET': 'Senha do dono resetada',
             'TENANT_UNBLOCKED': 'Tenant Desbloqueado',
             'ADMIN_LOGIN': 'Login Admin'
         }
