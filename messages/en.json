@@ -72,7 +72,7 @@
       },
       "card2": {
         "title": "Automatic notifications",
-        "description": "Cut no-shows by up to 70%. Send automatic reminders via WhatsApp, SMS and email. Clients confirm or reschedule with one tap, no calls needed."
+        "description": "Cut no-shows by up to 70%. Send automatic reminders via WhatsApp. Clients confirm or reschedule with one tap, no calls needed."
       },
       "card3": {
         "title": "Loyalty and points program",
@@ -99,9 +99,9 @@
       "basico": {
         "name": "Basic",
         "cta": "Get Basic",
-        "feature1": "Up to 2 professionals",
+        "feature1": "1 user",
         "feature2": "150 appointments/month",
-        "feature3": "Email notifications",
+        "feature3": "WhatsApp notifications",
         "feature4": "Your own booking link",
         "feature5": "Chat support"
       },
@@ -109,20 +109,21 @@
         "name": "PRO",
         "cta": "Get Pro",
         "feature1": "Everything in Basic",
-        "feature2": "Up to 8 professionals",
-        "feature3": "Unlimited WhatsApp + SMS + Email",
-        "feature4": "Full loyalty program",
-        "feature5": "Advanced reports & analytics",
-        "feature6": "Priority support"
+        "feature2": "Up to 5 professionals",
+        "feature3": "Unlimited appointments",
+        "feature4": "Unlimited WhatsApp notifications",
+        "feature5": "Full loyalty program",
+        "feature6": "Finance module",
+        "feature7": "Priority support"
       },
       "business": {
         "name": "Advanced",
         "cta": "Get Advanced",
         "feature1": "Everything in Pro",
-        "feature2": "Unlimited professionals",
-        "feature3": "Multiple locations",
+        "feature2": "Up to 10 professionals",
+        "feature3": "Advanced reports & analytics",
         "feature4": "Advanced API & integrations",
-        "feature5": "Dedicated account manager",
+        "feature5": "Remote training",
         "feature6": "Guaranteed SLA"
       }
     },

@@ -1,26 +1,27 @@
 
 // Configuração de limites por plano
 // IMPORTANTE: O profissional master (criado automaticamente com a conta) já está incluído nos limites
-// BASICO: 2 profissionais (master + 1 adicional)
-// PRO: 8 profissionais (master + 7 adicionais)
-// BUSINESS: Ilimitado
+// BASICO: 1 profissional (só o master)
+// PRO: 5 profissionais (master + 4 adicionais)
+// BUSINESS: 10 profissionais (master + 9 adicionais)
+// Contas que já passam do limite mantêm os profissionais; só não adicionam novos.
 export const PLAN_LIMITS = {
   BASICO: {
-    maxProfessionals: 2,
+    maxProfessionals: 1,
     maxAppointmentsPerMonth: 150,
-    maxSchedules: 2,
+    maxSchedules: 1,
     maxServices: 10,
   },
   PRO: {
-    maxProfessionals: 8,
+    maxProfessionals: 5,
     maxAppointmentsPerMonth: -1, // Ilimitado
-    maxSchedules: 8,
+    maxSchedules: 5,
     maxServices: 50,
   },
   BUSINESS: {
-    maxProfessionals: -1, // Ilimitado
+    maxProfessionals: 10,
     maxAppointmentsPerMonth: -1, // Ilimitado
-    maxSchedules: -1, // Ilimitado
+    maxSchedules: 10,
     maxServices: -1, // Ilimitado
   }
 }

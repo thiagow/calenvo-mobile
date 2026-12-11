@@ -4,6 +4,7 @@ import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
 import { getSessionScope } from '@/lib/session-scope'
 import { logError } from '@/lib/error-logger'
+import { planIncludesFinance } from '@/lib/plan-features'
 import { financeAddonPriceFor, financeAddonPriceIds, findAddonItem, syncFinanceAddon } from '@/lib/finance/addon'
 
 /**
@@ -17,7 +18,7 @@ async function loadContext() {
   if (error) return { error }
   const owner = await prisma.user.findUnique({
     where: { id: scope.tenantId },
-    select: { subscriptionId: true, currency: true, isPaymentExempt: true }
+    select: { subscriptionId: true, currency: true, isPaymentExempt: true, planType: true }
   })
   if (!owner?.subscriptionId) {
     return { error: NextResponse.json({ error: 'Sua conta não tem assinatura ativa. Fale com o suporte para liberar o Financeiro.' }, { status: 409 }) }
@@ -31,6 +32,10 @@ async function loadContext() {
 export async function POST() {
   const ctx = await loadContext()
   if ('error' in ctx) return ctx.error
+  // Nunca cobrar por um módulo que o plano já inclui.
+  if (planIncludesFinance(ctx.owner.planType)) {
+    return NextResponse.json({ error: 'O Financeiro já está incluído no seu plano' }, { status: 409 })
+  }
   try {
     const subscription = await ctx.stripe.subscriptions.retrieve(ctx.owner.subscriptionId)
     if (!findAddonItem(subscription.items.data, financeAddonPriceIds())) {

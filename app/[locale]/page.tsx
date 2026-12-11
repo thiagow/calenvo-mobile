@@ -431,12 +431,6 @@ export default function LandingPage() {
                   <span className="w-2 h-2 bg-green-500 rounded-full" />
                   WhatsApp
                 </span>
-                <span className="px-4 py-1.5 bg-yellow-100 text-yellow-700 rounded-full text-sm font-medium">
-                  SMS
-                </span>
-                <span className="px-4 py-1.5 bg-blue-100 text-blue-700 rounded-full text-sm font-medium">
-                  E-mail
-                </span>
               </div>
             </div>
           </div>
@@ -575,7 +569,7 @@ export default function LandingPage() {
                 </Button>
               </Link>
               <ul className="space-y-3">
-                {['feature1', 'feature2', 'feature3', 'feature4', 'feature5', 'feature6'].map((key) => (
+                {['feature1', 'feature2', 'feature3', 'feature4', 'feature5', 'feature6', 'feature7'].map((key) => (
                   <li key={key} className="flex items-center gap-2 text-sm text-violet-100">
                     <Check className="h-4 w-4 text-violet-300 flex-shrink-0" />
                     {t(`pricing.pro.${key}`)}

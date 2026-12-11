@@ -26,6 +26,7 @@ import {
 } from '@/components/ui/alert-dialog'
 import { useDialog } from '@/components/providers/dialog-provider'
 import { ResetOwnerPasswordDialog } from '@/components/saas-admin/reset-owner-password-dialog'
+import { planIncludesFinance } from '@/lib/plan-features'
 import { SegmentMultiSelect } from '@/components/shared/segment-multi-select'
 import { toast } from 'sonner'
 
@@ -200,7 +201,8 @@ export default function TenantDetailsPage({ params }: { params: { id: string } }
     }
 
     const financeFeature = tenant?.tenantFeatures?.find((f: { feature: string }) => f.feature === 'FINANCE')
-    const financeEnabled = financeFeature?.status === 'ACTIVE'
+    const financeInPlan = planIncludesFinance(tenant?.planType)
+    const financeEnabled = financeInPlan || financeFeature?.status === 'ACTIVE'
     const handleToggleFinance = async () => {
         if (!tenant) return
         const enabled = !financeEnabled
@@ -449,7 +451,9 @@ export default function TenantDetailsPage({ params }: { params: { id: string } }
                             <div className="min-w-0">
                                 <p className="font-medium">Financeiro</p>
                                 <p className="text-xs text-muted-foreground">
-                                    {financeEnabled
+                                    {financeInPlan
+                                        ? 'Incluído no plano'
+                                        : financeEnabled
                                         ? financeFeature?.source === 'ADDON'
                                             ? 'Liberado pelo add-on da assinatura'
                                             : 'Liberado pelo admin'
@@ -459,7 +463,7 @@ export default function TenantDetailsPage({ params }: { params: { id: string } }
                         </div>
                         <Switch
                             checked={financeEnabled}
-                            disabled={updatingFeature}
+                            disabled={updatingFeature || financeInPlan}
                             onCheckedChange={handleToggleFinance}
                             aria-label="Liberar Módulo Financeiro"
                         />

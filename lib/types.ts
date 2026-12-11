@@ -18,15 +18,15 @@ export const PLAN_CONFIGS: Record<PlanType, PlanConfig> = {
   BASICO: {
     name: 'Básico',
     monthlyLimit: 150,
-    userLimit: 2,
-    priceMonthly: 19.90,
-    priceAnnual: 15.92,
+    userLimit: 1,
+    priceMonthly: 59.90,
+    priceAnnual: 47.92,
     priceMonthlyUSD: 9.90,
     priceAnnualUSD: 7.92,
     features: [
-      'Até 2 profissionais',
+      '1 usuário',
       '150 agendamentos/mês',
-      'Notificações por e-mail',
+      'Notificações por WhatsApp',
       'Link de agendamento próprio',
       'Suporte por chat'
     ]
@@ -34,34 +34,35 @@ export const PLAN_CONFIGS: Record<PlanType, PlanConfig> = {
   PRO: {
     name: 'PRO',
     monthlyLimit: -1, // Ilimitado
-    userLimit: 8,
-    priceMonthly: 39.90,
-    priceAnnual: 31.93,
+    userLimit: 5,
+    priceMonthly: 129.90,
+    priceAnnual: 103.92,
     priceMonthlyUSD: 19.90,
     priceAnnualUSD: 15.93,
     features: [
       'Tudo do Básico',
-      'Até 8 profissionais',
-      'WhatsApp + SMS + E-mail ilimitados',
+      'Até 5 profissionais',
+      'Agendamentos ilimitados',
+      'Notificações por WhatsApp ilimitadas',
       'Programa de fidelidade completo',
-      'Relatórios e métricas avançadas',
+      'Módulo Financeiro',
       'Suporte prioritário'
     ]
   },
   BUSINESS: {
     name: 'Avançado',
     monthlyLimit: -1, // Ilimitado
-    userLimit: -1, // Ilimitado
-    priceMonthly: 69.90,
-    priceAnnual: 55.93,
+    userLimit: 10,
+    priceMonthly: 249.90,
+    priceAnnual: 199.92,
     priceMonthlyUSD: 29.90,
     priceAnnualUSD: 23.92,
     features: [
       'Tudo do Pro',
-      'Profissionais ilimitados',
-      'Múltiplas unidades',
+      'Até 10 profissionais',
+      'Relatórios e métricas avançadas',
       'API e integrações avançadas',
-      'Account manager dedicado',
+      'Treinamento remoto',
       'SLA garantido'
     ]
   }

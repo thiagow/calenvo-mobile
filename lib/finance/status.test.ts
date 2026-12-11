@@ -31,6 +31,11 @@ describe('resolveFinanceStatus', () => {
     expect(resolveFinanceStatus(entitled, null, now)).toMatchObject({ entitled: true, active: false })
   })
 
+  it('plano que inclui o módulo dá o direito mesmo sem liberação ou com ela cancelada', () => {
+    expect(resolveFinanceStatus(null, config(true), now, true)).toMatchObject({ entitled: true, active: true })
+    expect(resolveFinanceStatus({ status: 'CANCELED', expiresAt: null }, null, now, true)).toMatchObject({ entitled: true, active: false })
+  })
+
   it('perder o direito de uso desliga o módulo mesmo com a chave ligada', () => {
     expect(resolveFinanceStatus(null, config(true), now)).toMatchObject({ entitled: false, active: false })
     expect(resolveFinanceStatus({ status: 'CANCELED', expiresAt: null }, config(true), now)).toMatchObject({

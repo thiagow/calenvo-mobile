@@ -72,7 +72,7 @@
       },
       "card2": {
         "title": "Notificações automáticas",
-        "description": "Reduza faltas em até 70%. Envie lembretes automáticos por WhatsApp, SMS e e-mail. Clientes confirmam ou remarcam com um toque, sem precisar ligar."
+        "description": "Reduza faltas em até 70%. Envie lembretes automáticos por WhatsApp. Clientes confirmam ou remarcam com um toque, sem precisar ligar."
       },
       "card3": {
         "title": "Programa de fidelidade e pontos",
@@ -99,9 +99,9 @@
       "basico": {
         "name": "Básico",
         "cta": "Contratar Básico",
-        "feature1": "Até 2 profissionais",
+        "feature1": "1 usuário",
         "feature2": "150 agendamentos/mês",
-        "feature3": "Notificações por e-mail",
+        "feature3": "Notificações por WhatsApp",
         "feature4": "Link de agendamento próprio",
         "feature5": "Suporte por chat"
       },
@@ -109,20 +109,21 @@
         "name": "PRO",
         "cta": "Contratar Pro",
         "feature1": "Tudo do Básico",
-        "feature2": "Até 8 profissionais",
-        "feature3": "WhatsApp + SMS + E-mail ilimitados",
-        "feature4": "Programa de fidelidade completo",
-        "feature5": "Relatórios e métricas avançadas",
-        "feature6": "Suporte prioritário"
+        "feature2": "Até 5 profissionais",
+        "feature3": "Agendamentos ilimitados",
+        "feature4": "Notificações por WhatsApp ilimitadas",
+        "feature5": "Programa de fidelidade completo",
+        "feature6": "Módulo Financeiro",
+        "feature7": "Suporte prioritário"
       },
       "business": {
         "name": "Avançado",
         "cta": "Contratar Avançado",
         "feature1": "Tudo do Pro",
-        "feature2": "Profissionais ilimitados",
-        "feature3": "Múltiplas unidades",
+        "feature2": "Até 10 profissionais",
+        "feature3": "Relatórios e métricas avançadas",
         "feature4": "API e integrações avançadas",
-        "feature5": "Account manager dedicado",
+        "feature5": "Treinamento remoto",
         "feature6": "SLA garantido"
       }
     },
