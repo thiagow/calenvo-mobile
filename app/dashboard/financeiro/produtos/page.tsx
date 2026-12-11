@@ -19,6 +19,7 @@ import { SegmentedControl } from '@/components/finance/segmented-control'
 import { STOCK_KIND_LABELS, type ProductDto, type StockMovementDto } from '@/components/finance/types'
 import { financeFetch } from '@/lib/finance/client'
 import type { CurrencyCode } from '@/lib/finance/money'
+import { sanitizeQuantity, signedStockQuantity, type StockDirection } from '@/lib/finance/stock-quantity'
 import { cn } from '@/lib/utils'
 import { FinanceShell } from '../_components/finance-shell'
 
@@ -448,6 +449,7 @@ function StockSheet({ product, onClose, onChanged }: { product: ProductDto | nul
   const [quantity, setQuantity] = useState('')
   const [note, setNote] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const [direction, setDirection] = useState<StockDirection>('REMOVE')
   const [movements, setMovements] = useState<StockMovementDto[] | null>(null)
 
   const loadMovements = useCallback(async (id: string) => {
@@ -462,6 +464,7 @@ function StockSheet({ product, onClose, onChanged }: { product: ProductDto | nul
   useEffect(() => {
     if (!productId) return
     setKind('PURCHASE')
+    setDirection('REMOVE')
     setQuantity('')
     setNote('')
     setMovements(null)
@@ -471,15 +474,14 @@ function StockSheet({ product, onClose, onChanged }: { product: ProductDto | nul
   const submit = async (event: React.FormEvent) => {
     event.preventDefault()
     if (!product) return
-    const parsed = Number.parseInt(quantity, 10)
-    if (Number.isNaN(parsed) || parsed === 0) return toast.error('Informe uma quantidade diferente de zero')
-    if (kind === 'PURCHASE' && parsed < 0) return toast.error('Compra precisa ser positiva. Para tirar do estoque use Ajuste.')
+    const signed = signedStockQuantity(quantity, kind, direction)
+    if (signed === null) return toast.error('Informe uma quantidade maior que zero')
 
     setSubmitting(true)
     try {
       await financeFetch(`/api/finance/products/${product.id}/stock`, {
         method: 'POST',
-        body: JSON.stringify({ kind, quantity: parsed, note: note.trim() || undefined })
+        body: JSON.stringify({ kind, quantity: signed, note: note.trim() || undefined })
       })
       toast.success(kind === 'PURCHASE' ? 'Entrada registrada' : 'Ajuste registrado')
       setQuantity('')
@@ -492,6 +494,11 @@ function StockSheet({ product, onClose, onChanged }: { product: ProductDto | nul
       setSubmitting(false)
     }
   }
+
+  const preview = signedStockQuantity(quantity, kind, direction)
+  const nextStock = preview === null ? null : (product?.stockQty ?? 0) + preview
+  const submitLabel =
+    kind === 'PURCHASE' ? 'Registrar entrada' : direction === 'REMOVE' ? 'Retirar do estoque' : 'Adicionar ao estoque'
 
   return (
     <Sheet open={Boolean(product)} onOpenChange={(open) => !open && onClose()}>
@@ -513,6 +520,17 @@ function StockSheet({ product, onClose, onChanged }: { product: ProductDto | nul
               { value: 'ADJUSTMENT', label: 'Ajuste' }
             ]}
           />
+          {kind === 'ADJUSTMENT' && (
+            <SegmentedControl
+              aria-label="Direção do ajuste"
+              value={direction}
+              onChange={setDirection}
+              options={[
+                { value: 'REMOVE', label: 'Retirar' },
+                { value: 'ADD', label: 'Adicionar' }
+              ]}
+            />
+          )}
           <div className="grid grid-cols-[7rem_1fr] gap-3">
             <div className="space-y-1.5">
               <Label htmlFor="stock-qty">Quantidade</Label>
@@ -520,8 +538,8 @@ function StockSheet({ product, onClose, onChanged }: { product: ProductDto | nul
                 id="stock-qty"
                 inputMode="numeric"
                 value={quantity}
-                onChange={(e) => setQuantity(e.target.value.replace(kind === 'ADJUSTMENT' ? /[^\d-]/g : /\D/g, ''))}
-                placeholder={kind === 'ADJUSTMENT' ? '-2 ou 5' : '10'}
+                onChange={(e) => setQuantity(sanitizeQuantity(e.target.value))}
+                placeholder={kind === 'ADJUSTMENT' ? '2' : '10'}
                 className="min-h-11"
                 autoFocus
               />
@@ -531,10 +549,24 @@ function StockSheet({ product, onClose, onChanged }: { product: ProductDto | nul
               <Input id="stock-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} placeholder={kind === 'PURCHASE' ? 'Ex.: NF 1234' : 'Ex.: contagem, perda'} className="min-h-11" />
             </div>
           </div>
-          {kind === 'ADJUSTMENT' && <p className="text-xs text-muted-foreground">No ajuste, número negativo tira do estoque (perda ou quebra).</p>}
+          <p className="text-xs text-muted-foreground" aria-live="polite">
+            {nextStock !== null ? (
+              <>
+                Estoque: <span className="tabular-nums">{product?.stockQty ?? 0}</span> →{' '}
+                <span className={cn('font-semibold tabular-nums', nextStock < 0 ? 'text-money-negative' : 'text-foreground')}>
+                  {nextStock}
+                </span>
+                {nextStock < 0 && ' (ficará negativo)'}
+              </>
+            ) : kind === 'PURCHASE' ? (
+              'Lançou a mais? Use Ajuste → Retirar.'
+            ) : (
+              'Use para corrigir contagem, perda ou lançamento errado.'
+            )}
+          </p>
           <Button type="submit" className="min-h-11 w-full" disabled={submitting}>
             {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Registrar
+            {submitLabel}
           </Button>
         </form>
 

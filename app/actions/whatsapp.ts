@@ -20,6 +20,7 @@ import {
   DEFAULT_PROFESSIONAL_CANCEL_MESSAGE,
   DEFAULT_PROFESSIONAL_BOOKING_MESSAGE,
 } from '@/lib/whatsapp-trigger';
+import { WhatsAppSettingsSchema } from '@/lib/whatsapp-settings-schema';
 
 /**
  * Extended user interface for NextAuth session
@@ -55,33 +56,6 @@ export type PublicWhatsAppConfig = Omit<WhatsAppConfig, 'apiKey'>;
  */
 const CreateInstanceSchema = z.object({
   phoneNumber: z.string().min(10, 'Número inválido'),
-});
-
-/**
- * Validation schema for WhatsApp notification settings
- */
-const WhatsAppSettingsSchema = z.object({
-  enabled: z.boolean(),
-  notifyOnCreate: z.boolean(),
-  createDelayMinutes: z.number().min(0),
-  createMessage: z.string().max(120).optional(),
-  pendingMessage: z.string().max(400).optional(),
-  notifyOnCancel: z.boolean(),
-  cancelDelayMinutes: z.number().min(0),
-  cancelMessage: z.string().max(120).optional(),
-  notifyProfessionalOnCancel: z.boolean(),
-  professionalCancelMessage: z.string().max(1000).optional(),
-  notifyProfessionalOnBooking: z.boolean(),
-  professionalBookingMessage: z.string().max(1000).optional(),
-  notifyConfirmation: z.boolean(),
-  confirmationDays: z.number().min(0),
-  confirmationMessage: z.string().max(400).optional(),
-  notifyReminder: z.boolean(),
-  reminderHours: z.number().min(0),
-  reminderMessage: z.string().max(120).optional(),
-  notifyOnCompleted: z.boolean(),
-  completedMessage: z.string().max(1000).optional(),
-  reviewLink: z.string().url('Link inválido').optional().or(z.literal('')),
 });
 
 /**

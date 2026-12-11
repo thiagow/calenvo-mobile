@@ -13,3 +13,19 @@ export const DEFAULT_NOTIFICATION_MESSAGES = {
   reminderMessage: 'Oi {{nome_cliente}}! Seu atendimento é daqui a poucas horas ({{hora}}). Te esperamos!',
   completedMessage: 'Olá {{nome_cliente}}, obrigado pela visita! Se puder, deixe sua avaliação: {{link_avaliacao}}',
 } as const;
+
+/**
+ * Tamanho máximo de cada mensagem, em unidades UTF-16 (um emoji conta 2 ou mais).
+ * Fonte única da tela e da validação no servidor — quando divergiram, o servidor
+ * recusava em 120 caracteres o que a tela aceitava até 1000.
+ */
+export const NOTIFICATION_MESSAGE_LIMITS = {
+  createMessage: 500,
+  pendingMessage: 400,
+  cancelMessage: 1000,
+  confirmationMessage: 400,
+  reminderMessage: 500,
+  completedMessage: 1000,
+  professionalCancelMessage: 1000,
+  professionalBookingMessage: 1000,
+} as const;

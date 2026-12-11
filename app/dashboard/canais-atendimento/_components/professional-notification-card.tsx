@@ -1,10 +1,11 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Textarea } from '@/components/ui/textarea';
+import { MessageField, type MessageFieldHandle } from '@/components/whatsapp/message-field';
+import { NOTIFICATION_MESSAGE_LIMITS } from '@/lib/whatsapp-default-messages';
 import { AlertCircle } from 'lucide-react';
 import { VariableHelper } from './variable-helper';
 import { MessagePreview } from './message-preview';
@@ -35,6 +36,8 @@ export function ProfessionalNotificationCard({
   onMessageChange,
   disabled = false,
 }: ProfessionalNotificationCardProps) {
+  const messageRef = useRef<MessageFieldHandle>(null);
+
   return (
     <Card>
       <CardHeader>
@@ -58,20 +61,17 @@ export function ProfessionalNotificationCard({
             </AlertDescription>
           </Alert>
 
-          <div className="space-y-2">
-            <label className="text-sm font-medium">Mensagem personalizada</label>
-            <Textarea
-              value={message}
-              onChange={(e) => onMessageChange(e.target.value)}
-              placeholder="Digite a mensagem para o profissional"
-              disabled={disabled}
-              rows={3}
-              maxLength={1000}
-            />
-            <p className="text-xs text-muted-foreground">Máximo 1000 caracteres</p>
-          </div>
-
-          <VariableHelper />
+          <MessageField
+            ref={messageRef}
+            label="Mensagem personalizada"
+            actions={<VariableHelper onInsert={(v) => messageRef.current?.insert(v, { focus: true })} />}
+            value={message}
+            onValueChange={onMessageChange}
+            placeholder="Digite a mensagem para o profissional"
+            disabled={disabled}
+            rows={3}
+            maxLength={NOTIFICATION_MESSAGE_LIMITS.professionalCancelMessage}
+          />
           <MessagePreview message={message} />
         </CardContent>
       )}

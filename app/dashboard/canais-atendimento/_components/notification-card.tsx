@@ -1,10 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { Textarea } from '@/components/ui/textarea';
+import { MessageField, type MessageFieldHandle } from '@/components/whatsapp/message-field';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Send } from 'lucide-react';
@@ -29,7 +29,7 @@ interface NotificationCardProps {
   testType: 'create' | 'cancel' | 'confirmation' | 'reminder';
   disabled?: boolean;
   defaultPhone?: string;
-  maxLength?: number;
+  maxLength: number;
 }
 
 export function NotificationCard({
@@ -47,7 +47,7 @@ export function NotificationCard({
   testType,
   disabled = false,
   defaultPhone,
-  maxLength = 500,
+  maxLength,
 }: NotificationCardProps) {
   const [showTestDialog, setShowTestDialog] = useState(false);
   const [sending, setSending] = useState(false);
@@ -72,24 +72,7 @@ export function NotificationCard({
     }
   };
 
-  const handleInsertVariable = (variable: string) => {
-    // Insert at cursor position or append to end
-    const textarea = document.getElementById(`message-${testType}`) as HTMLTextAreaElement;
-    if (textarea) {
-      const start = textarea.selectionStart;
-      const end = textarea.selectionEnd;
-      const newMessage = message.substring(0, start) + variable + message.substring(end);
-      onMessageChange(newMessage);
-
-      // Set cursor position after inserted variable
-      setTimeout(() => {
-        textarea.focus();
-        textarea.setSelectionRange(start + variable.length, start + variable.length);
-      }, 0);
-    } else {
-      onMessageChange(message + variable);
-    }
-  };
+  const messageRef = useRef<MessageFieldHandle>(null);
 
   return (
     <>
@@ -133,25 +116,17 @@ export function NotificationCard({
             </div>
 
             {/* Message Template */}
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <Label htmlFor={`message-${testType}`}>Mensagem</Label>
-                <VariableHelper onInsert={handleInsertVariable} />
-              </div>
-              <Textarea
-                id={`message-${testType}`}
-                value={message}
-                onChange={(e) => onMessageChange(e.target.value)}
-                placeholder="Digite sua mensagem usando variáveis como {{nome_cliente}}, {{data}}, {{hora}}..."
-                rows={4}
-                maxLength={maxLength}
-                disabled={disabled}
-              />
-              <div className="flex items-center justify-between text-xs text-muted-foreground">
-                <span>Use variáveis para personalizar a mensagem</span>
-                <span>{message.length}/{maxLength}</span>
-              </div>
-            </div>
+            <MessageField
+              ref={messageRef}
+              id={`message-${testType}`}
+              actions={<VariableHelper onInsert={(v) => messageRef.current?.insert(v, { focus: true })} />}
+              value={message}
+              onValueChange={onMessageChange}
+              placeholder="Digite sua mensagem usando variáveis como {{nome_cliente}}, {{data}}, {{hora}}..."
+              rows={4}
+              maxLength={maxLength}
+              disabled={disabled}
+            />
 
             {/* Message Preview */}
             <MessagePreview message={message} />

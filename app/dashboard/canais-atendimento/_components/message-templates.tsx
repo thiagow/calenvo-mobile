@@ -11,7 +11,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Textarea } from '@/components/ui/textarea'
+import { MessageField, type MessageFieldHandle } from '@/components/whatsapp/message-field'
 import {
   EXAMPLE_REACTIVATION_VARS,
   REACTIVATION_VARIABLES,
@@ -40,7 +40,7 @@ export function MessageTemplates() {
   const [loading, setLoading] = useState(true)
   const [draft, setDraft] = useState<Draft | null>(null)
   const [saving, setSaving] = useState(false)
-  const bodyRef = useRef<HTMLTextAreaElement>(null)
+  const bodyRef = useRef<MessageFieldHandle>(null)
 
   const load = async () => {
     try {
@@ -56,20 +56,6 @@ export function MessageTemplates() {
   }, [])
 
   const unknown = draft ? findUnknownVariables(draft.body) : []
-
-  const insertVariable = (key: string) => {
-    if (!draft) return
-    const token = `{{${key}}}`
-    const el = bodyRef.current
-    const start = el?.selectionStart ?? draft.body.length
-    const end = el?.selectionEnd ?? draft.body.length
-    const body = draft.body.slice(0, start) + token + draft.body.slice(end)
-    setDraft({ ...draft, body: body.slice(0, TEMPLATE_BODY_MAX) })
-    requestAnimationFrame(() => {
-      el?.focus()
-      el?.setSelectionRange(start + token.length, start + token.length)
-    })
-  }
 
   const request = async (url: string, init: RequestInit, success: string) => {
     const res = await fetch(url, { ...init, headers: { 'Content-Type': 'application/json' } })
@@ -196,24 +182,13 @@ export function MessageTemplates() {
               </div>
 
               <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <Label htmlFor="template-body">Mensagem</Label>
-                  <span
-                    className={cn(
-                      'text-xs tabular-nums',
-                      draft.body.length > TEMPLATE_BODY_MAX * 0.9 ? 'text-amber-600' : 'text-muted-foreground'
-                    )}
-                  >
-                    {draft.body.length}/{TEMPLATE_BODY_MAX}
-                  </span>
-                </div>
-                <Textarea
-                  id="template-body"
+                <MessageField
                   ref={bodyRef}
+                  id="template-body"
                   rows={6}
                   value={draft.body}
                   maxLength={TEMPLATE_BODY_MAX}
-                  onChange={e => setDraft({ ...draft, body: e.target.value })}
+                  onValueChange={body => setDraft({ ...draft, body })}
                   aria-invalid={unknown.length > 0}
                   className={cn(unknown.length > 0 && 'border-destructive focus-visible:ring-destructive')}
                 />
@@ -232,7 +207,7 @@ export function MessageTemplates() {
                       key={v.key}
                       type="button"
                       title={v.description}
-                      onClick={() => insertVariable(v.key)}
+                      onClick={() => bodyRef.current?.insert(`{{${v.key}}}`, { focus: true })}
                       className="rounded-md border border-border bg-muted/50 px-2 py-1 font-mono text-[11px] text-primary transition-colors hover:bg-muted"
                     >
                       {`{{${v.key}}}`}

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
@@ -14,9 +14,9 @@ import { useToast } from '@/hooks/use-toast';
 import { updateWhatsAppSettingsAction, sendTestMessageAction, type PublicWhatsAppConfig } from '@/app/actions/whatsapp';
 import { VariableHelper } from './variable-helper';
 import { MessagePreview } from './message-preview';
-import { Textarea } from '@/components/ui/textarea';
+import { MessageField, type MessageFieldHandle } from '@/components/whatsapp/message-field';
 import { TestMessageDialog } from './test-message-dialog';
-import { DEFAULT_NOTIFICATION_MESSAGES } from '@/lib/whatsapp-default-messages';
+import { DEFAULT_NOTIFICATION_MESSAGES, NOTIFICATION_MESSAGE_LIMITS } from '@/lib/whatsapp-default-messages';
 
 interface NotificationSettingsProps {
   config: PublicWhatsAppConfig;
@@ -26,6 +26,9 @@ interface NotificationSettingsProps {
 export function NotificationSettings({ config, disabled = false }: NotificationSettingsProps) {
   const [saving, setSaving] = useState(false);
   const { toast } = useToast();
+  const pendingRef = useRef<MessageFieldHandle>(null);
+  const cancelRef = useRef<MessageFieldHandle>(null);
+  const completedRef = useRef<MessageFieldHandle>(null);
 
   // Confirmation on creation
   const [notifyOnCreate, setNotifyOnCreate] = useState(config.notifyOnCreate);
@@ -190,23 +193,6 @@ export function NotificationSettings({ config, disabled = false }: NotificationS
     }
   };
 
-  const handleInsertCompletedVariable = (variable: string) => {
-    const textarea = document.getElementById('message-completed') as HTMLTextAreaElement;
-    if (textarea) {
-      const start = textarea.selectionStart;
-      const end = textarea.selectionEnd;
-      const newMessage = completedMessage.substring(0, start) + variable + completedMessage.substring(end);
-      setCompletedMessage(newMessage);
-
-      setTimeout(() => {
-        textarea.focus();
-        textarea.setSelectionRange(start + variable.length, start + variable.length);
-      }, 0);
-    } else {
-      setCompletedMessage(completedMessage + variable);
-    }
-  };
-
   const handleSendCompletedTest = async (phoneNumber: string) => {
     setSendingCompletedTest(true);
     try {
@@ -241,6 +227,7 @@ export function NotificationSettings({ config, disabled = false }: NotificationS
         delayLabel="Enviar após (em minutos)"
         delayUnit="minutos"
         testType="create"
+        maxLength={NOTIFICATION_MESSAGE_LIMITS.createMessage}
         disabled={disabled}
         defaultPhone={config.phoneNumber || undefined}
       />
@@ -269,20 +256,19 @@ export function NotificationSettings({ config, disabled = false }: NotificationS
               </AlertDescription>
             </Alert>
           )}
-          <div className="space-y-2">
-            <label className="text-sm font-medium" htmlFor="pending-message">Mensagem personalizada</label>
-            <Textarea
-              id="pending-message"
-              value={pendingMessage}
-              onChange={(e) => setPendingMessage(e.target.value)}
-              placeholder={DEFAULT_NOTIFICATION_MESSAGES.pendingMessage}
-              disabled={disabled || !notifyOnCreate}
-              rows={3}
-              maxLength={400}
-            />
-            <p className="text-xs text-muted-foreground">Máximo 400 caracteres. Em branco, usa a mensagem padrão.</p>
-          </div>
-          <VariableHelper />
+          <MessageField
+            ref={pendingRef}
+            id="pending-message"
+            label="Mensagem personalizada"
+            actions={<VariableHelper onInsert={(v) => pendingRef.current?.insert(v, { focus: true })} />}
+            value={pendingMessage}
+            onValueChange={setPendingMessage}
+            placeholder={DEFAULT_NOTIFICATION_MESSAGES.pendingMessage}
+            disabled={disabled || !notifyOnCreate}
+            rows={3}
+            maxLength={NOTIFICATION_MESSAGE_LIMITS.pendingMessage}
+          />
+          <p className="text-xs text-muted-foreground">Em branco, usa a mensagem padrão.</p>
           <MessagePreview message={pendingMessage || DEFAULT_NOTIFICATION_MESSAGES.pendingMessage} />
         </CardContent>
       </Card>
@@ -316,22 +302,17 @@ export function NotificationSettings({ config, disabled = false }: NotificationS
               </AlertDescription>
             </Alert>
 
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Mensagem personalizada</label>
-              <Textarea
-                value={cancelMessage}
-                onChange={(e) => setCancelMessage(e.target.value)}
-                placeholder="Digite a mensagem de cancelamento"
-                disabled={disabled}
-                rows={3}
-                maxLength={1000}
-              />
-              <p className="text-xs text-muted-foreground">
-                Máximo 1000 caracteres
-              </p>
-            </div>
-
-            <VariableHelper />
+            <MessageField
+              ref={cancelRef}
+              label="Mensagem personalizada"
+              actions={<VariableHelper onInsert={(v) => cancelRef.current?.insert(v, { focus: true })} />}
+              value={cancelMessage}
+              onValueChange={setCancelMessage}
+              placeholder="Digite a mensagem de cancelamento"
+              disabled={disabled}
+              rows={3}
+              maxLength={NOTIFICATION_MESSAGE_LIMITS.cancelMessage}
+            />
             <MessagePreview message={cancelMessage} />
 
             <Button
@@ -387,7 +368,7 @@ export function NotificationSettings({ config, disabled = false }: NotificationS
         testType="confirmation"
         disabled={disabled}
         defaultPhone={config.phoneNumber || undefined}
-        maxLength={400}
+        maxLength={NOTIFICATION_MESSAGE_LIMITS.confirmationMessage}
       />
 
       {/* 4. Reminder (hours before) */}
@@ -404,6 +385,7 @@ export function NotificationSettings({ config, disabled = false }: NotificationS
         delayLabel="Enviar quantas horas antes"
         delayUnit="horas"
         testType="reminder"
+        maxLength={NOTIFICATION_MESSAGE_LIMITS.reminderMessage}
         disabled={disabled}
         defaultPhone={config.phoneNumber || undefined}
       />
@@ -454,24 +436,18 @@ export function NotificationSettings({ config, disabled = false }: NotificationS
               </p>
             </div>
 
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <label htmlFor="message-completed" className="text-sm font-medium">Mensagem personalizada</label>
-                <VariableHelper onInsert={handleInsertCompletedVariable} />
-              </div>
-              <Textarea
-                id="message-completed"
-                value={completedMessage}
-                onChange={(e) => setCompletedMessage(e.target.value)}
-                placeholder={'Ex: Olá {{nome_cliente}}! Obrigado por comparecer ao seu atendimento de {{servico}} hoje. Se puder, deixe sua avaliação: {{link_avaliacao}}'}
-                disabled={disabled}
-                rows={3}
-                maxLength={1000}
-              />
-              <p className="text-xs text-muted-foreground">
-                Máximo 1000 caracteres
-              </p>
-            </div>
+            <MessageField
+              ref={completedRef}
+              id="message-completed"
+              label="Mensagem personalizada"
+              actions={<VariableHelper onInsert={(v) => completedRef.current?.insert(v, { focus: true })} />}
+              value={completedMessage}
+              onValueChange={setCompletedMessage}
+              placeholder={'Ex: Olá {{nome_cliente}}! Obrigado por comparecer ao seu atendimento de {{servico}} hoje. Se puder, deixe sua avaliação: {{link_avaliacao}}'}
+              disabled={disabled}
+              rows={3}
+              maxLength={NOTIFICATION_MESSAGE_LIMITS.completedMessage}
+            />
 
             <MessagePreview message={completedMessage} />
 
